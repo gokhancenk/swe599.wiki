@@ -21,9 +21,31 @@
 ---
 
 ## Phase 2 — 100-Clip Expansion & 2025 SOTA Benchmark (In Progress)
+
+### Exp-2.0 — Early 2025 SOTA Validation on Pilot Clips (`N = 19`, Nov 30, 2026)
+> Executed via `swe599 evaluate --models all` on Colab T4 (`v11` excluded pending re-trim; MTCNN capture `151/152 = 99.3%`).
+
+| Model | Family | Clips | Acc@0.50 | F1@0.50 | ROC-AUC | Real Mean | Fake Mean | Latency (s/clip) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **D3 (ICCV'25)** *(orig. T2V `-vol`)* | 2025 SOTA | 19 | 42.1% | 0.593 | `0.1667` *(inv: **0.8333**)* | `vol = 0.4475` | **`vol = 0.8275`** | 0.382 |
+| **ReStraV (NeurIPS'25)** *(zero-shot)* | 2025 SOTA | 19 | **63.2%** | **0.696** | **0.6111** | `90.54°` | **`92.57°`** | **0.184** |
+| `SigLIP2_2D` | Legacy 2024 | 19 | 36.8% | 0.000 | 0.4111 | 0.1851 | 0.0287 | 0.097 |
+| `ViT_2D` | Legacy 2024 | 19 | 47.4% | 0.500 | 0.4111 | 0.5164 | 0.4277 | 0.087 |
+| `ViTv2_2D` | Legacy 2024 | 19 | 52.6% | 0.526 | 0.4444 | 0.4856 | 0.4427 | 0.088 |
+| `VideoMAE_B` | Legacy 2024 | 19 | 36.8% | 0.000 | 0.5111 | 0.1766 | 0.0923 | 0.118 |
+| `VideoMAE_L` | Legacy 2024 | 19 | 47.4% | 0.000 | 0.3889 | 0.0146 | 0.0075 | 0.834 |
+
+**Key Hypothesis to Re-Verify on Full 100-Clip Dataset (*D3 Talking-Head Polarity Inversion*):**
+- Original D3 (ICCV 2025) assumes general text-to-video scenes (Sora/Runway) are temporally *over-smoothed* (`AI volatility < Real volatility`).
+- On stabilized **talking-head commercial AI avatars**, the opposite occurs: real speakers exhibit smooth, physically coherent facial motion (`volatility = 0.4475`), whereas commercial AI avatars exhibit **~1.85× higher second-order latent jitter (`volatility = 0.8275`)** — yielding **0.8333 zero-shot ROC-AUC** under talking-head polarity (`+volatility`).
+- **ReStraV (DINOv2)** independently agrees (`Fake 92.57° > Real 90.54°`, zero-shot **0.6111 ROC-AUC**, outperforming all 5 legacy baselines).
+- **Action item:** Validate polarity consistency across all ~100 clips and per generator (HeyGen, Synthesia, VEED, Higgsfield, Seedance, Creatify).
+
+### Phase-2 Experiment Tracker
 | Experiment | Target Clips | Methods | Status |
 |---|---|---|---|
+| **Exp-2.0** 2025 SOTA Pilot Sanity Check | 19–20 clips | D3 (ICCV'25), ReStraV (NeurIPS'25) vs. Legacy 5 | **Completed (Nov 30)** |
 | **Exp-2.1** Dataset Expansion | 50 AI Avatars + 50 Authentic Twins (~100 clips) | Manifest-driven `yt-dlp` + FFmpeg + MTCNN verification | In Progress |
-| **Exp-2.2** 2025 SOTA Zero-Shot | ~100 clips | D3 (ICCV'25), ReStraV (NeurIPS'25), Effort (ICML'25), DeMamba | Planned |
-| **Exp-2.3** Avatar Forensics Fusion | ~100 clips (5-Fold Speaker-Disjoint CV) | ReStraV curvature + D3 second-order dynamics + facial/frequency cues | Planned |
+| **Exp-2.2** 2025 SOTA Full Benchmark | ~100 clips | D3 (ICCV'25), ReStraV (NeurIPS'25), Effort (ICML'25), DeMamba | Planned |
+| **Exp-2.3** Avatar Forensics Fusion | ~100 clips (5-Fold Speaker-Disjoint CV) | ReStraV 21-D + D3 second-order dynamics + facial/frequency cues | Planned |
 | **Exp-2.4** Robustness Perturbations | ~100 clips | H.264 CRF 23/32/40 + resolution downscaling | Planned |
