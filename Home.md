@@ -16,7 +16,7 @@ This project evaluates **5 legacy Hugging Face baselines (2023–2024)** alongsi
 - **Spatio-Temporal Fusion (5-fold unseen-speaker CV):**
   - **2-feature RF (`D3 volatility + Effort FF++`):** Highest accuracy at `0.50` (**66.3%**, `55/83`, `26/43` avatars detected, `11/40` false alarms, `F1 = 0.650`, `ROC-AUC = 0.6119`).
   - **7-feature LR / RF (`6 D3 features + Effort FF++`):** `ROC-AUC = 0.6483` (LR, `F1 = 0.651`) and `0.6424` (RF, `F1 = 0.629`). Speaker-clustered bootstrap vs. D3 (`-0.012`, 95% CI `[-0.096, 0.077]`) shows no statistically demonstrated AUC advantage over D3 alone — the main gain is calibrated classification at `0.50`.
-- **Interactive Demo (`app/demo.py`):** 2-tab Gradio app featuring a 1:1 face-cropped Twin Challenge (12 pairs = 24 clips) and a Live Forensic Pipeline view.
+- **Interactive Demo (`app/demo.py`):** 2-tab Gradio app featuring a 31-speaker (62-clip) 1:1 face-cropped Twin Challenge (`Speaker 1–31` selectors + `Fusion · 2D RF` / `7D RF`) and a 5-stage live streaming Forensic Pipeline running locally on CPU or on Colab T4.
 
 ## Wiki Navigation
 - [[Software Requirements Specification|Software-Requirements-Specification]] — Functional (FR-1..FR-7) and Non-Functional (NFR-1..NFR-5) requirements
@@ -27,7 +27,7 @@ This project evaluates **5 legacy Hugging Face baselines (2023–2024)** alongsi
 - [[Contributing & Workflow|Contributing-and-Workflow]] — Branching, CI/CD (`ruff` + `pytest`), and data hygiene policy
 
 ## Compute & Reproducibility
-- **Code, Metadata & Results:** [gokhancenk/swe599](https://github.com/gokhancenk/swe599) (`ruff check src tests app` + 38 CPU `pytest` tests via GitHub Actions)
+- **Code, Metadata & Results:** [gokhancenk/swe599](https://github.com/gokhancenk/swe599) (`ruff check src tests app` + 39 CPU `pytest` tests via GitHub Actions)
 - **Video Sources:** `data/video_sources.csv` (41 YouTube videos, 31 channels) and `data/manifest.csv` + `data/manifest.folds.csv`
 - **GPU Execution:** [Open Colab T4 Runner](https://colab.research.google.com/github/gokhancenk/swe599/blob/main/notebooks/colab_runner.ipynb)
 - **Heavy Media Storage:** Google Drive (`MyDrive/swe599_data/`)
