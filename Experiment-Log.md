@@ -1,51 +1,86 @@
 # Experiment Log
 
-## Phase 1 — Identity-Matched Pilot Benchmark (`N = 20`, Nov 22, 2026)
-- **Dataset:** 20 clips (11 AI Avatars across 6 commercial engines + 9 authentic controls, 7 unique speakers).
-- **Preprocessing:** Confidence-prioritized MTCNN (`224x224`, 25% margin), capture rate **159/160 frames (99.4%)**.
-- **Environment:** Google Colab NVIDIA Tesla T4 (16 GB VRAM).
-
-### Legacy Open-Source Zero-Shot Results (2023–2024 Checkpoints)
-| Model | Modality | Acc (@0.50) | Precision | Recall | F1 | ROC-AUC | Mean Real P(Fake) | Mean Fake P(Fake) | Latency (s/clip) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `SigLIP2_2D` | 2D Image (8 frames) | 35.0% | 0.000 | 0.000 | 0.000 | 0.424 | 0.203 | 0.027 | 0.117 |
-| `ViT_2D` | 2D Image (8 frames) | 40.0% | 0.444 | 0.364 | 0.400 | 0.343 | 0.540 | 0.366 | 0.103 |
-| `ViTv2_2D` | 2D Image (8 frames) | 50.0% | 0.556 | 0.455 | 0.500 | 0.475 | 0.482 | 0.443 | 0.106 |
-| `VideoMAE_B` | 3D Video (16 frames) | 40.0% | 0.000 | 0.000 | 0.000 | 0.576 | 0.109 | 0.068 | 0.137 |
-| `VideoMAE_L` | 3D Video (16/32 frames) | 50.0% | 1.000 | 0.091 | 0.167 | 0.364 | 0.007 | 0.094 | 0.977 |
-
-**Key Phase-1 Takeaways:**
-1. Severe domain shift: 4/5 legacy detectors assign higher mean fake probability to authentic human clips than to commercial AI avatars.
-2. Overlay sensitivity: Channel logos/subtitles inside `v04_a` and `v04_b` caused extreme false positives on `SigLIP2_2D`.
+All final numbers below are verified directly against `results/v4_roi_results/` (`N = 83` clips, `31` identity-matched speakers, `41` YouTube videos, deterministic 5-fold `GroupKFold` in `data/manifest.folds.csv`).
 
 ---
 
-## Phase 2 — 100-Clip Expansion & 2025 SOTA Benchmark (In Progress)
+## Final Verified Benchmark (`v4_roi_results`, `N = 83`, Dec 20, 2026)
 
-### Exp-2.0 — Early 2025 SOTA Validation on Pilot Clips (`N = 19`, Nov 30, 2026)
-> Executed via `swe599 evaluate --models all` on Colab T4 (`v11` excluded pending re-trim; MTCNN capture `151/152 = 99.3%`).
+### Dataset & Preprocessing Summary
+- **Clips:** **83 silent MP4 clips** (**43 AI avatars**, **40 real speakers**); mean duration `10.3 s` (avatars) vs. `8.2 s` (real).
+- **Speakers:** **31/31 paired speakers** (every speaker appears in both real and AI avatar classes; 0 unpaired).
+- **ROI Corrections:** Six picture-in-picture clips (`v46`, `v52`, `v67`, `v73`, `v74`, `v75`) were re-trimmed with normalized `box:` ROI crops (and start-time trims for `v73` and `v75`) so real webcam overlays are excluded prior to MTCNN.
+- **MTCNN Face Capture (`224x224`, 25% margin):** **660/664 (99.4%)** for 8-frame 2D images (4 center-crop fallbacks), **415/415 (100%)** for 16-frame and 32-frame temporal anchor detections. Visually verified via both `mtcnn_verification_grid.png` and `temporal_32_grid.png`.
 
-| Model | Family | Clips | Acc@0.50 | F1@0.50 | ROC-AUC | Real Mean | Fake Mean | Latency (s/clip) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| **D3 (ICCV'25)** *(orig. T2V `-vol`)* | 2025 SOTA | 19 | 42.1% | 0.593 | `0.1667` *(inv: **0.8333**)* | `vol = 0.4475` | **`vol = 0.8275`** | 0.382 |
-| **ReStraV (NeurIPS'25)** *(zero-shot)* | 2025 SOTA | 19 | **63.2%** | **0.696** | **0.6111** | `90.54°` | **`92.57°`** | **0.184** |
-| `SigLIP2_2D` | Legacy 2024 | 19 | 36.8% | 0.000 | 0.4111 | 0.1851 | 0.0287 | 0.097 |
-| `ViT_2D` | Legacy 2024 | 19 | 47.4% | 0.500 | 0.4111 | 0.5164 | 0.4277 | 0.087 |
-| `ViTv2_2D` | Legacy 2024 | 19 | 52.6% | 0.526 | 0.4444 | 0.4856 | 0.4427 | 0.088 |
-| `VideoMAE_B` | Legacy 2024 | 19 | 36.8% | 0.000 | 0.5111 | 0.1766 | 0.0923 | 0.118 |
-| `VideoMAE_L` | Legacy 2024 | 19 | 47.4% | 0.000 | 0.3889 | 0.0146 | 0.0075 | 0.834 |
+### Individual Detection Results (`N = 83`, fixed `0.50` threshold)
 
-**Key Hypothesis to Re-Verify on Full 100-Clip Dataset (*D3 Talking-Head Polarity Inversion*):**
-- Original D3 (ICCV 2025) assumes general text-to-video scenes (Sora/Runway) are temporally *over-smoothed* (`AI volatility < Real volatility`).
-- On stabilized **talking-head commercial AI avatars**, the opposite occurs: real speakers exhibit smooth, physically coherent facial motion (`volatility = 0.4475`), whereas commercial AI avatars exhibit **~1.85× higher second-order latent jitter (`volatility = 0.8275`)** — yielding **0.8333 zero-shot ROC-AUC** under talking-head polarity (`+volatility`).
-- **ReStraV (DINOv2)** independently agrees (`Fake 92.57° > Real 90.54°`, zero-shot **0.6111 ROC-AUC**, outperforming all 5 legacy baselines).
-- **Action item:** Validate polarity consistency across all ~100 clips and per generator (HeyGen, Synthesia, VEED, Higgsfield, Seedance, Creatify).
+| Model | Family | Acc@0.50 (%) | Precision | Recall | F1 | ROC-AUC | 95% Speaker CI | Paired Wins (/31) |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| **D3 (avatar direction, `+vol`)** | 2025 Temporal | 54.2 | 0.857 | 0.140 | 0.240 | **0.6541** | `[0.530, 0.767]` | **24 / 31** |
+| `VideoMAE Base` | Legacy 2024 | 50.6 | 1.000 | 0.047 | 0.089 | 0.5779 | `[0.475, 0.671]` | 18 / 31 |
+| `ReStraV-based mean angle` | 2025 Temporal | 57.8 | 0.559 | 0.884 | 0.685 | 0.5645 | `[0.457, 0.670]` | 16 / 31 |
+| `VideoMAE Large` | Legacy 2024 | 50.6 | 0.583 | 0.163 | 0.255 | 0.5419 | `[0.432, 0.647]` | 15 / 31 |
+| `Effort (FaceForensics++)` | 2025 Spatial | 49.4 | 0.571 | 0.093 | 0.160 | 0.5384 | `[0.418, 0.650]` | 16 / 31 |
+| `ViT (v2)` | Legacy 2024 | 53.0 | 0.556 | 0.465 | 0.506 | 0.5273 | `[0.433, 0.627]` | 18 / 31 |
+| `Effort (GenImage)` | 2025 Spatial | 51.8 | 0.520 | 0.907 | 0.661 | 0.4872 | `[0.347, 0.623]` | 15 / 31 |
+| `DeMamba (GenVideo-100K)` | 2025 Spatio-Temp | 54.2 | 0.531 | 1.000 | 0.694 | 0.4663 | `[0.352, 0.566]` | 13 / 31 |
+| `ViT` | Legacy 2024 | 41.0 | 0.425 | 0.395 | 0.410 | 0.4360 | `[0.340, 0.534]` | 16 / 31 |
+| `SigLIP2` | Legacy 2024 | 48.2 | 0.500 | 0.023 | 0.044 | 0.3831 | `[0.291, 0.493]` | 12 / 31 |
+| `D3 (original direction, -vol)` | 2025 Temporal | 45.8 | 0.487 | 0.860 | 0.622 | 0.3459 | `[0.233, 0.470]` | 7 / 31 |
 
-### Phase-2 Experiment Tracker
-| Experiment | Target Clips | Methods | Status |
-|---|---|---|---|
-| **Exp-2.0** 2025 SOTA Pilot Sanity Check | 19–20 clips | D3 (ICCV'25), ReStraV (NeurIPS'25) vs. Legacy 5 | **Completed (Nov 30)** |
-| **Exp-2.1** Dataset Expansion | 50 AI Avatars + 50 Authentic Twins (~100 clips) | Manifest-driven `yt-dlp` + FFmpeg + MTCNN verification | In Progress |
-| **Exp-2.2** 2025 SOTA Full Benchmark | ~100 clips | D3 (ICCV'25), ReStraV (NeurIPS'25), Effort (ICML'25), DeMamba | Planned |
-| **Exp-2.3** Avatar Forensics Fusion | ~100 clips (5-Fold Speaker-Disjoint CV) | ReStraV 21-D + D3 second-order dynamics + facial/frequency cues | Planned |
-| **Exp-2.4** Robustness Perturbations | ~100 clips | H.264 CRF 23/32/40 + resolution downscaling | Planned |
+> Note: Classifying every clip as fake gives `F1 = 0.683`. `DeMamba` flagged `43/43` avatars and `38/40` real clips (`F1 = 0.694`, `ROC-AUC = 0.4663`). Mean D3 volatility was **0.709** for AI avatars vs. **0.531** for real clips.
+
+---
+
+### 5-Fold Speaker-Disjoint Fusion Results (`GroupKFold`, `31` Speakers)
+
+#### Out-of-Fold ROC-AUC Across Feature Sets and Classifiers
+| Feature Set (Dim) | LR | MLP | RF |
+|---|---:|---:|---:|
+| D3 dynamics (6) | **0.6500** | 0.5919 | 0.6459 |
+| ReStraV-based (22) | 0.4820 | 0.6017 | 0.4645 |
+| Temporal: ReStraV + D3 (28) | 0.5012 | 0.6343 | 0.5953 |
+| Temporal with FFT & pixel cues (33) | 0.4930 | 0.5663 | 0.5860 |
+| Spatial & temporal: D3 vol + Effort FF++ (2) | 0.6081 | 0.6087 | 0.6119 |
+| Spatial & temporal: 6 D3 + Effort FF++ (7) | 0.6483 | 0.5913 | 0.6424 |
+
+#### Spatial & Temporal Fusion at Fixed `0.50` Threshold
+| Model | Accuracy (%) | Precision | Recall | F1 | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| 2-feature LR | 57.8 | 0.600 | 0.558 | 0.578 | 0.6081 |
+| 2-feature MLP | 61.4 | 0.657 | 0.535 | 0.590 | 0.6087 |
+| **2-feature RF** | **66.3** (`55/83`) | **0.703** | 0.605 (`26/43`) | 0.650 | 0.6119 |
+| **7-feature LR** | 63.9 (`53/83`) | 0.651 | **0.651** (`28/43`) | **0.651** | 0.6483 |
+| 7-feature MLP | 59.0 | 0.622 | 0.535 | 0.575 | 0.5913 |
+| 7-feature RF *(demo model)* | 60.2 (`50/83`) | 0.609 | **0.651** (`28/43`) | 0.629 | 0.6424 |
+
+> Local CPU replay with saved folds and features reproduced `LR` and `RF` identically; `MLP` ROC-AUC differed locally by up to `0.012`.
+
+---
+
+### Generator ROC-AUC Breakdown (Against All 40 Real Clips)
+
+| Tool Group (`n`) | D3 (avatar) | Effort FF++ | ReStraV-based | Fusion 7D RF |
+|---|---:|---:|---:|---:|
+| HeyGen (`n=28`) | 0.614 | 0.552 | 0.515 | **0.644** |
+| Synthesia (`n=4`) | 0.456 | 0.506 | **0.700** | 0.356 |
+| VEED AI (`n=3`) | **0.942** | 0.650 | 0.500 | 0.917 |
+| Seedance 2.5 (`n=3`) | 0.658 | 0.225 | **0.692** | 0.408 |
+| Higgsfield (`n=2`) | 0.725 | **0.938** | 0.600 | 0.775 |
+| Other (`n=3`: Captions.ai, Creatify Aurora 2, Tagshop.ai) | **0.950** | 0.392 | 0.758 | 0.883 |
+
+> Small tool groups (`n = 2–4`) are exploratory; `28/43` avatars come from HeyGen.
+
+---
+
+## Key Takeaways & Limitations
+1. **D3 direction reversal:** Unlike general T2V scenes where original D3 expects AI videos to be smoother, avatars in this benchmark showed higher mean volatility (`0.709` vs. `0.531`) for `24/31` speakers, lifting ROC-AUC from `0.3459` to `0.6541`. Because the avatar direction was chosen after inspecting pilot clips included in the final set, validation on unseen speakers is still needed.
+2. **Calibration vs. ranking tradeoff:** At `0.50`, `2-feature RF` detects `26/43` avatars (`11/40` false alarms, `66.3%` accuracy) vs. `6/43` (`1/40` false alarms) for D3 alone, while `7-feature RF` vs. `D3` shows no statistically demonstrated AUC gain (`Δ = -0.012`, 95% speaker bootstrap CI `[-0.096, 0.077]`).
+3. **Confounders & Future Work:** Some source clips contain edits, frame rates vary across clips (`30` vs. `60` FPS changes the time window covered by 32 frames), and FR-5 (compression/resizing robustness) plus audio-visual lip-sync checks are left for future work.
+
+---
+
+## Historical Milestones (Archived)
+- **Phase 1 Pilot (`N = 20`, Nov 22, 2026):** 5 legacy HF checkpoints scored `0.343–0.576` ROC-AUC on 20 pilot clips (7 speakers), motivating Phase-2 dataset expansion and 2025 forensic methods.
+- **Exp-2.0 (`N = 19`, Nov 30, 2026):** Early sanity check of D3 and ReStraV on pilot clips first surfaced the D3 polarity reversal hypothesis.
+- **v3 → v4 ROI Audit (Dec 20, 2026):** Removed invalid `ElevenLabs` clip `v32` (`84 → 83` clips) and fixed 6 picture-in-picture clips (`v46`, `v52`, `v67`, `v73`, `v74`, `v75`) with normalized `box:` ROI crops; `v4_roi_results` supersedes all earlier runs.
